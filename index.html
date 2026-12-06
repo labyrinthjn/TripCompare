@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TripCompare Planner</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TripCompare" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230f172a'/%3E%3Ccircle cx='90' cy='90' r='64' fill='none' stroke='%230d9488' stroke-width='6'/%3E%3Cpath d='M45 102 L86 86 L92 48 L104 48 L102 82 L134 74 L138 84 L102 98 L104 126 L94 128 L86 102 L50 112 Z' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M16 36 L30 30 L32 16 L37 16 L36 29 L48 26 L50 30 L36 35 L37 46 L33 47 L30 37 L18 40 Z' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input, select, textarea { font-size: 16px !important; }
+  </style>
+</head>
+<body class="pb-24">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-gradient-to-r from-slate-950 via-slate-900 to-teal-950 text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-teal-900/80 border border-amber-400/40 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="24" stroke="#2dd4bf" stroke-width="2.5" stroke-dasharray="4 3"/>
+            <path d="M16 36L30 30L32 16L37 16L36 29L48 26L50 30L36 35L37 46L33 47L30 37L18 40Z" fill="#fbbf24"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">TripCompare Planner</h1>
+          <p class="text-[11px] text-teal-200/90 font-medium">Future Trip Cost & Flight Tracker</p>
+        </div>
+      </div>
+
+      <button onclick="openNewTripForm()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow transition shrink-0">
+        + New Trip
+      </button>
+    </div>
+  </header>
+
+  <!-- Sample Data Banner -->
+  <div id="sampleBanner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2 text-xs text-amber-950">
+      <span><strong>Sample Trips Loaded:</strong> Almaty, Shanghai, Macau & Chongqing presets active.</span>
+      <button onclick="clearSampleData()" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg shrink-0 transition">
+        Clear Sample Data
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 pt-4 space-y-5">
+
+    <!-- ==================== TAB 1: COMPARE OVERVIEW ==================== -->
+    <section id="tab-compare" class="space-y-5">
+
+      <!-- Control Bar: Sort + Base Trip -->
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <label class="text-xs font-semibold text-slate-600">Sort by:</label>
+          <select id="sortSelect" onchange="renderAll()" class="text-xs sm:text-sm rounded-xl border border-slate-300 px-2.5 py-1.5 bg-slate-50 font-semibold text-slate-800">
+            <option value="totalAsc">Lowest Total Cost</option>
+            <option value="totalDesc">Highest Total Cost</option>
+            <option value="perDayAsc">Lowest Cost / Day</option>
+            <option value="airfareAsc">Lowest Airfare</option>
+            <option value="dateAsc">Earliest Planned Date</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label class="text-xs font-semibold text-slate-600">Compare vs:</label>
+          <select id="baseTripSelect" onchange="renderAll()" class="text-xs sm:text-sm rounded-xl border border-slate-300 px-2.5 py-1.5 bg-slate-50 font-semibold text-teal-900">
+            <option value="NONE">None (Absolute ₱)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 4 Highlight KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-gradient-to-br from-teal-900 to-slate-900 text-white rounded-2xl p-3.5 shadow-sm">
+          <p class="text-[11px] uppercase tracking-wider text-teal-300 font-bold">Best Value Trip</p>
+          <p id="kpiCheapestName" class="text-base sm:text-lg font-extrabold mt-1 truncate">--</p>
+          <p id="kpiCheapestVal" class="text-xs text-amber-300 font-semibold mt-0.5">₱0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Lowest Cost / Day</p>
+          <p id="kpiPerDayName" class="text-base sm:text-lg font-extrabold text-slate-900 mt-1 truncate">--</p>
+          <p id="kpiPerDayVal" class="text-xs text-teal-700 font-semibold mt-0.5">₱0 / day</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Lowest Airfare</p>
+          <p id="kpiAirfareName" class="text-base sm:text-lg font-extrabold text-slate-900 mt-1 truncate">--</p>
+          <p id="kpiAirfareVal" class="text-xs text-amber-700 font-semibold mt-0.5">₱0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Avg Trip Budget</p>
+          <p id="kpiAvgTotal" class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">₱0</p>
+          <p id="kpiTripCount" class="text-xs text-slate-500 mt-0.5">0 trips compared</p>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">Total Estimated Cost Comparison</h2>
+          <p class="text-xs text-slate-500 mb-3">Overall budget per destination (₱)</p>
+          <div class="h-60">
+            <canvas id="totalBarChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">Expense Breakdown by Category</h2>
+          <p class="text-xs text-slate-500 mb-3">Airfare vs. Accommodation vs. Other Needed Costs</p>
+          <div class="h-60">
+            <canvas id="stackedBarChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparison Cards (Mobile-first) -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900">Side-by-Side Trip Cards</h2>
+          <span class="text-xs text-slate-500">Tap any card to edit or log fares</span>
+        </div>
+        <div id="compareCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+
+      <!-- Detailed Comparison Table -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Full Expense & Schedule Matrix</h2>
+          <p class="text-xs text-slate-500">Complete breakdown including airfare check timestamps and flight schedules</p>
+        </div>
+        <div class="overflow-x-auto -mx-4 sm:mx-0">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm whitespace-nowrap">
+            <thead>
+              <tr class="border-y border-slate-200 bg-slate-50 text-slate-600">
+                <th class="py-2.5 px-3 font-semibold">Destination</th>
+                <th class="py-2.5 px-3 font-semibold">Dates & Duration</th>
+                <th class="py-2.5 px-3 font-semibold">Flight Days & Times</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Airfare (Checked)</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Stay</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Other Costs</th>
+                <th class="py-2.5 px-3 font-bold text-teal-950 text-right">Total / Per Day</th>
+              </tr>
+            </thead>
+            <tbody id="compareTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TRIP PLANS & BUILDER ==================== -->
+    <section id="tab-trips" class="hidden space-y-5">
+
+      <!-- Trip Editor Form -->
+      <div id="tripFormCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div>
+            <h2 id="tripFormTitle" class="text-base font-bold text-slate-900">Add / Edit Future Trip</h2>
+            <p class="text-xs text-slate-500">Enter flight times, airfare check date, stay & needed expenses</p>
+          </div>
+          <button type="button" id="cancelTripEditBtn" onclick="resetTripForm()" class="hidden text-xs font-semibold text-rose-600 px-2.5 py-1 rounded-lg bg-rose-50">
+            Cancel Edit
+          </button>
+        </div>
+
+        <form id="tripForm" onsubmit="saveTrip(event)" class="space-y-4">
+          <input type="hidden" id="editTripId" />
+
+          <!-- Section A: Destination & Planned Dates -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Destination / Trip Name *</label>
+              <input type="text" id="fName" placeholder="e.g. Almaty, Kazakhstan" required class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Planned Start Date *</label>
+              <input type="date" id="fStartDate" onchange="autoCalcDuration()" required class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Planned End Date *</label>
+              <input type="date" id="fEndDate" onchange="autoCalcDuration()" required class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Duration (Days)</label>
+              <input type="number" id="fDays" min="1" value="5" oninput="recalcStayFromNightly()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Duration (Nights)</label>
+              <input type="number" id="fNights" min="0" value="4" oninput="recalcStayFromNightly()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white font-bold" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Status / Priority Tag</label>
+              <select id="fStatus" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white font-semibold">
+                <option value="Top Priority">Top Priority</option>
+                <option value="Watching Fares">Watching Fares</option>
+                <option value="Draft Idea">Draft Idea</option>
+                <option value="Ready to Book">Ready to Book</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Section B: Flight Schedule & Airfare Check -->
+          <div class="p-3.5 rounded-xl bg-teal-50/60 border border-teal-200/80 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-teal-900">✈ Flight Time, Day & Airfare Quote</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Outbound Flight (Day & Time)</label>
+                <input type="text" id="fOutboundFlight" placeholder="e.g. Fri 01:45 AM → 10:30 AM (1 stop)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Return Flight (Day & Time)</label>
+                <input type="text" id="fReturnFlight" placeholder="e.g. Tue 11:55 PM → Wed 09:15 AM" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Approx. Roundtrip Airfare (₱) *</label>
+                <input type="number" id="fAirfare" step="0.01" min="0" placeholder="e.g. 18500" required class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">When Airfare Was Checked *</label>
+                <div class="flex gap-1.5">
+                  <input type="datetime-local" id="fFareCheckedAt" required class="w-full rounded-xl border border-slate-300 px-2.5 py-2 bg-white text-xs" />
+                  <button type="button" onclick="setCheckedNow()" class="px-2.5 py-2 rounded-xl bg-teal-800 text-white text-xs font-bold shrink-0">Now</button>
+                </div>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Airline / Booking Platform / Baggage Note</label>
+                <input type="text" id="fAirlineNote" placeholder="e.g. AirAsia via Skyscanner (includes 20kg baggage)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Section C: Accommodation Cost -->
+          <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-amber-900">🏨 Accommodation Cost</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Rate per Night (₱, optional)</label>
+                <input type="number" id="fNightlyRate" step="0.01" min="0" placeholder="e.g. 2500" oninput="recalcStayFromNightly()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Total Stay Cost (₱) *</label>
+                <input type="number" id="fAccommodation" step="0.01" min="0" placeholder="e.g. 10000" required class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Stay Type / Area</label>
+                <input type="text" id="fStayNote" placeholder="e.g. 4 nights City Center Hotel" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Section D: Other Needed Costs Breakdown -->
+          <div class="p-3.5 rounded-xl bg-slate-100/80 border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">🎒 Other Needed Costs (₱)</h3>
+              <span id="formOtherSubtotal" class="text-xs font-extrabold text-teal-800">Subtotal: ₱0</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Visa / Travel Tax / Insurance</label>
+                <input type="number" id="fCostVisa" step="0.01" min="0" value="0" oninput="updateOtherSubtotal()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Food & Dining</label>
+                <input type="number" id="fCostFood" step="0.01" min="0" value="0" oninput="updateOtherSubtotal()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Local Transport / Trains</label>
+                <input type="number" id="fCostTransport" step="0.01" min="0" value="0" oninput="updateOtherSubtotal()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tours / Tickets / eSIM</label>
+                <input type="number" id="fCostActivities" step="0.01" min="0" value="0" oninput="updateOtherSubtotal()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white" />
+              </div>
+              <div class="col-span-2">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Shopping / Buffer / Misc</label>
+                <input type="number" id="fCostMisc" step="0.01" min="0" value="0" oninput="updateOtherSubtotal()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white" />
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" id="saveTripBtn" class="w-full py-3 rounded-xl bg-teal-800 hover:bg-teal-900 active:scale-[0.99] text-white font-bold text-sm shadow transition">
+            Save Trip Plan
+          </button>
+        </form>
+      </div>
+
+      <!-- Saved Trips List -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
+        <h2 class="text-base font-bold text-slate-900">Your Saved Future Trips</h2>
+        <div id="savedTripsList" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: FARE WATCH & CHECKLIST ==================== -->
+    <section id="tab-logs" class="hidden space-y-5">
+
+      <!-- Select Trip for Fare Watch -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Airfare Price Check History</h2>
+            <p class="text-xs text-slate-500">Log multiple airfare checks over time to spot price drops</p>
+          </div>
+          <select id="logTripSelect" onchange="renderFareAndChecklist()" class="text-xs sm:text-sm rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 font-bold text-slate-900"></select>
+        </div>
+
+        <!-- Add New Airfare Check Form -->
+        <form onsubmit="addFareCheck(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-teal-50/70 p-3.5 rounded-xl border border-teal-200">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Checked Airfare (₱) *</label>
+            <input type="number" id="logFarePrice" step="0.01" min="1" placeholder="e.g. 16900" required class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Date & Time Checked *</label>
+            <input type="datetime-local" id="logFareDate" required class="w-full rounded-xl border border-slate-300 px-2.5 py-2 bg-white text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Source / Flight Time Note</label>
+            <input type="text" id="logFareSource" placeholder="e.g. Google Flights, Red-eye" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white" />
+          </div>
+          <div class="flex items-end">
+            <button type="submit" class="w-full py-2.5 px-3 rounded-xl bg-teal-800 hover:bg-teal-900 text-white font-bold text-xs sm:text-sm transition">
+              + Log Fare Check
+            </button>
+          </div>
+        </form>
+
+        <!-- History Timeline -->
+        <div id="fareHistoryList" class="divide-y divide-slate-100"></div>
+      </div>
+
+      <!-- Needed Costs & Pre-Trip Checklist -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Needed Items & Extra Cost Checklist</h2>
+          <p class="text-xs text-slate-500">Track visas, winter gear, eSIM, insurance, or bookings needed for this trip</p>
+        </div>
+
+        <form onsubmit="addChecklistItem(event)" class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="chkItemName" placeholder="e.g. Travel Insurance / Winter Jacket / eSIM" required class="flex-1 rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white" />
+          <input type="number" id="chkItemCost" step="0.01" min="0" placeholder="Est. ₱ (optional)" class="sm:w-36 rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 focus:bg-white" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shrink-0">
+            Add Item
+          </button>
+        </form>
+
+        <div id="checklistContainer" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: BACKUP & GITHUB GUIDE ==================== -->
+    <section id="tab-backup" class="hidden space-y-5">
+
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
+        <h2 class="text-base font-bold text-slate-900">Backup & Restore Trip Data</h2>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          All your trip estimates, flight schedules, and airfare check logs are saved directly inside your phone browser (`localStorage`). Download a JSON backup anytime to keep a safe copy.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <button onclick="exportBackup()" class="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm transition">
+            ⬇ Download JSON Backup
+          </button>
+          <label class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm text-center cursor-pointer border border-slate-300 transition">
+            ⬆ Restore from JSON
+            <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
+          </label>
+        </div>
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap justify-between items-center gap-2">
+          <button onclick="restoreSampleTrips()" class="text-xs text-teal-700 font-semibold hover:underline">Load Sample Trips (Almaty, Shanghai, Macau, Chongqing)</button>
+          <button onclick="wipeAllTrips()" class="text-xs text-rose-600 font-semibold hover:underline">Delete All Trips</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-2.5 text-xs text-slate-700">
+        <h2 class="text-base font-bold text-slate-900">Quick GitHub Pages App Setup</h2>
+        <ol class="list-decimal list-inside space-y-1.5 leading-relaxed">
+          <li>Create a new GitHub repo (e.g. <strong>trip-compare</strong>) with <strong>Add a README file</strong> checked.</li>
+          <li>Tap <strong>Add file → Create new file</strong>, name it <strong>index.html</strong>, paste this code, and tap <strong>Commit changes</strong>.</li>
+          <li>Open <strong>Settings → Pages</strong>, set Branch to <strong>main</strong>, and tap <strong>Save</strong>.</li>
+          <li>Open your live link in Safari/Chrome and tap <strong>Add to Home Screen</strong>.</li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-lg">
+    <div class="max-w-5xl mx-auto grid grid-cols-4 h-16">
+      <button onclick="switchTab('compare')" id="nav-compare" class="flex flex-col items-center justify-center gap-1 text-teal-800 font-bold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span class="text-[11px]">Compare</span>
+      </button>
+      <button onclick="switchTab('trips')" id="nav-trips" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        <span class="text-[11px]">Trip Plans</span>
+      </button>
+      <button onclick="switchTab('logs')" id="nav-logs" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[11px]">Fare & Checklist</span>
+      </button>
+      <button onclick="switchTab('backup')" id="nav-backup" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        <span class="text-[11px]">Backup</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'tripcompare_trips_v1';
+    const SAMPLE_FLAG_KEY = 'tripcompare_sample_v1';
+
+    let trips = [];
+    let totalBarChartInstance = null;
+    let stackedBarChartInstance = null;
+
+    function formatPHP(val) {
+      return '₱' + Number(val || 0).toLocaleString('en-PH', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    function formatDateShort(dateStr) {
+      if (!dateStr) return '--';
+      const d = new Date(dateStr + 'T00:00:00');
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function formatDateTime(dtStr) {
+      if (!dtStr) return 'Not recorded';
+      const d = new Date(dtStr);
+      if (isNaN(d.getTime())) return dtStr;
+      return d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    }
+
+    function getFreshnessBadge(dtStr) {
+      if (!dtStr) return { label: 'No timestamp', cls: 'bg-slate-100 text-slate-600' };
+      const diffDays = Math.floor((Date.now() - new Date(dtStr).getTime()) / (1000 * 60 * 60 * 24));
+      if (diffDays <= 7) return { label: diffDays <= 0 ? 'Checked today' : `Fresh (${diffDays}d ago)`, cls: 'bg-emerald-100 text-emerald-800' };
+      if (diffDays <= 21) return { label: `Aging (${diffDays}d ago)`, cls: 'bg-amber-100 text-amber-800' };
+      return { label: `Stale (${diffDays}d ago)`, cls: 'bg-rose-100 text-rose-800' };
+    }
+
+    function getDefaultDateTimeLocal(daysOffset = 0) {
+      const d = new Date(Date.now() + daysOffset * 86400000);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function getSampleTrips() {
+      return [
+        {
+          id: 'trip_almaty',
+          name: 'Almaty, Kazakhstan',
+          status: 'Top Priority',
+          startDate: '2027-04-16',
+          endDate: '2027-04-22',
+          days: 7,
+          nights: 6,
+          outboundFlight: 'Fri 11:40 PM → Sat 09:20 AM (via Kuala Lumpur)',
+          returnFlight: 'Thu 10:50 AM → Fri 07:15 AM (via Kuala Lumpur)',
+          airfare: 23500,
+          fareCheckedAt: getDefaultDateTimeLocal(-2),
+          airlineNote: 'AirAsia X promo fare + 20kg check-in baggage',
+          nightlyRate: 2400,
+          accommodation: 14400,
+          stayNote: '6 nights apartment near Dostyk Plaza',
+          otherCosts: { visa: 2620, food: 8500, transport: 4500, activities: 6000, misc: 3000 },
+          fareHistory: [
+            { id: 'fh1', price: 25800, checkedAt: getDefaultDateTimeLocal(-14), source: 'Skyscanner initial check' },
+            { id: 'fh2', price: 23500, checkedAt: getDefaultDateTimeLocal(-2), source: 'AirAsia MOVE app sale' }
+          ],
+          checklist: [
+            { id: 'c1', text: 'PH Travel Tax + Terminal Fee', cost: 2620, done: false },
+            { id: 'c2', text: 'Kolsai Lakes & Charyn Canyon Day Tour', cost: 4200, done: false },
+            { id: 'c3', text: 'Kazakhstan eSIM (10GB)', cost: 850, done: false }
+          ]
+        },
+        {
+          id: 'trip_chongqing',
+          name: 'Chongqing, China',
+          status: 'Watching Fares',
+          startDate: '2027-05-14',
+          endDate: '2027-05-19',
+          days: 6,
+          nights: 5,
+          outboundFlight: 'Fri 06:30 AM → Fri 02:15 PM (1 stop)',
+          returnFlight: 'Wed 03:40 PM → Wed 11:10 PM (1 stop)',
+          airfare: 15200,
+          fareCheckedAt: getDefaultDateTimeLocal(-4),
+          airlineNote: 'Xiamen / China Southern via Trip.com',
+          nightlyRate: 2100,
+          accommodation: 10500,
+          stayNote: '5 nights hotel near Jiefangbei / Hongyadong',
+          otherCosts: { visa: 5200, food: 7000, transport: 2800, activities: 3500, misc: 2500 },
+          fareHistory: [
+            { id: 'fh3', price: 15200, checkedAt: getDefaultDateTimeLocal(-4), source: 'Trip.com roundtrip check' }
+          ],
+          checklist: [
+            { id: 'c4', text: 'Chinese Tourist Visa + Travel Tax', cost: 5200, done: false },
+            { id: 'c5', text: 'Alipay / WeChat Pay setup + eSIM with VPN', cost: 950, done: false }
+          ]
+        },
+        {
+          id: 'trip_shanghai',
+          name: 'Shanghai, China',
+          status: 'Watching Fares',
+          startDate: '2027-06-11',
+          endDate: '2027-06-16',
+          days: 6,
+          nights: 5,
+          outboundFlight: 'Fri 08:15 PM → Sat 12:05 AM (Direct)',
+          returnFlight: 'Wed 01:10 AM → Wed 05:00 AM (Direct)',
+          airfare: 13800,
+          fareCheckedAt: getDefaultDateTimeLocal(-9),
+          airlineNote: 'Cebu Pacific / Spring Airlines red-eye direct',
+          nightlyRate: 2700,
+          accommodation: 13500,
+          stayNote: '5 nights hotel near People’s Square / The Bund',
+          otherCosts: { visa: 5200, food: 8000, transport: 2500, activities: 5500, misc: 3000 },
+          fareHistory: [
+            { id: 'fh4', price: 13800, checkedAt: getDefaultDateTimeLocal(-9), source: 'Cebu Pacific seat sale' }
+          ],
+          checklist: [
+            { id: 'c6', text: 'Shanghai Disneyland 1-Day Ticket', cost: 4200, done: false },
+            { id: 'c7', text: 'Chinese Tourist Visa + Travel Tax', cost: 5200, done: false }
+          ]
+        },
+        {
+          id: 'trip_macau',
+          name: 'Macau SAR',
+          status: 'Ready to Book',
+          startDate: '2027-03-19',
+          endDate: '2027-03-22',
+          days: 4,
+          nights: 3,
+          outboundFlight: 'Fri 07:10 PM → Fri 09:35 PM (Direct)',
+          returnFlight: 'Mon 10:25 PM → Tue 12:45 AM (Direct)',
+          airfare: 7400,
+          fareCheckedAt: getDefaultDateTimeLocal(-1),
+          airlineNote: 'AirAsia / Cebu Pacific direct flight',
+          nightlyRate: 3400,
+          accommodation: 10200,
+          stayNote: '3 nights Cotai / Macau Peninsula hotel',
+          otherCosts: { visa: 1620, food: 5500, transport: 1200, activities: 2500, misc: 2000 },
+          fareHistory: [
+            { id: 'fh5', price: 8900, checkedAt: getDefaultDateTimeLocal(-12), source: 'Google Flights' },
+            { id: 'fh6', price: 7400, checkedAt: getDefaultDateTimeLocal(-1), source: 'Direct airline app' }
+          ],
+          checklist: [
+            { id: 'c8', text: 'PH Travel Tax (Visa-free for PH passport)', cost: 1620, done: false },
+            { id: 'c9', text: 'Macau Pass / HK-Macau eSIM', cost: 600, done: false }
+          ]
+        }
+      ];
+    }
+
+    function calcTripMetrics(trip) {
+      const oc = trip.otherCosts || {};
+      const otherTotal = Number(oc.visa || 0) + Number(oc.food || 0) + Number(oc.transport || 0) + Number(oc.activities || 0) + Number(oc.misc || 0);
+      const airfare = Number(trip.airfare || 0);
+      const accommodation = Number(trip.accommodation || 0);
+      const grandTotal = airfare + accommodation + otherTotal;
+      const days = Math.max(1, Number(trip.days || 1));
+      const perDay = grandTotal / days;
+      return { airfare, accommodation, otherTotal, grandTotal, perDay };
+    }
+
+    function initApp() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        trips = JSON.parse(raw);
+      } else {
+        trips = getSampleTrips();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(trips));
+        localStorage.setItem(SAMPLE_FLAG_KEY, 'true');
+      }
+      setCheckedNow();
+      document.getElementById('logFareDate').value = getDefaultDateTimeLocal(0);
+      renderAll();
+    }
+
+    function saveTripsToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(trips));
+    }
+
+    function clearSampleData() {
+      trips = [];
+      saveTripsToStorage();
+      localStorage.removeItem(SAMPLE_FLAG_KEY);
+      renderAll();
+    }
+
+    function restoreSampleTrips() {
+      trips = getSampleTrips();
+      saveTripsToStorage();
+      localStorage.setItem(SAMPLE_FLAG_KEY, 'true');
+      renderAll();
+      switchTab('compare');
+    }
+
+    function switchTab(tab) {
+      ['compare', 'trips', 'logs', 'backup'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          btn.classList.remove('text-slate-500', 'font-medium');
+          btn.classList.add('text-teal-800', 'font-bold');
+        } else {
+          btn.classList.add('text-slate-500', 'font-medium');
+          btn.classList.remove('text-teal-800', 'font-bold');
+        }
+      });
+      if (tab === 'logs') renderFareAndChecklist();
+    }
+
+    function openNewTripForm() {
+      resetTripForm();
+      switchTab('trips');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setCheckedNow() {
+      document.getElementById('fFareCheckedAt').value = getDefaultDateTimeLocal(0);
+    }
+
+    function autoCalcDuration() {
+      const s = document.getElementById('fStartDate').value;
+      const e = document.getElementById('fEndDate').value;
+      if (!s || !e) return;
+      const start = new Date(s + 'T00:00:00');
+      const end = new Date(e + 'T00:00:00');
+      const diffNights = Math.round((end - start) / 86400000);
+      if (diffNights >= 0) {
+        document.getElementById('fNights').value = diffNights;
+        document.getElementById('fDays').value = diffNights + 1;
+        recalcStayFromNightly();
+      }
+    }
+
+    function recalcStayFromNightly() {
+      const rate = parseFloat(document.getElementById('fNightlyRate').value);
+      const nights = parseInt(document.getElementById('fNights').value || '0', 10);
+      if (!isNaN(rate) && rate > 0 && nights >= 0) {
+        document.getElementById('fAccommodation').value = Math.round(rate * nights);
+      }
+    }
+
+    function updateOtherSubtotal() {
+      const sum =
+        Number(document.getElementById('fCostVisa').value || 0) +
+        Number(document.getElementById('fCostFood').value || 0) +
+        Number(document.getElementById('fCostTransport').value || 0) +
+        Number(document.getElementById('fCostActivities').value || 0) +
+        Number(document.getElementById('fCostMisc').value || 0);
+      document.getElementById('formOtherSubtotal').textContent = `Subtotal: ${formatPHP(sum)}`;
+    }
+
+    function saveTrip(e) {
+      e.preventDefault();
+      const id = document.getElementById('editTripId').value;
+      const name = document.getElementById('fName').value.trim();
+      const startDate = document.getElementById('fStartDate').value;
+      const endDate = document.getElementById('fEndDate').value;
+      const days = parseInt(document.getElementById('fDays').value || '1', 10);
+      const nights = parseInt(document.getElementById('fNights').value || '0', 10);
+      const status = document.getElementById('fStatus').value;
+      const outboundFlight = document.getElementById('fOutboundFlight').value.trim();
+      const returnFlight = document.getElementById('fReturnFlight').value.trim();
+      const airfare = parseFloat(document.getElementById('fAirfare').value || '0');
+      const fareCheckedAt = document.getElementById('fFareCheckedAt').value;
+      const airlineNote = document.getElementById('fAirlineNote').value.trim();
+      const nightlyRate = parseFloat(document.getElementById('fNightlyRate').value || '0');
+      const accommodation = parseFloat(document.getElementById('fAccommodation').value || '0');
+      const stayNote = document.getElementById('fStayNote').value.trim();
+      const otherCosts = {
+        visa: parseFloat(document.getElementById('fCostVisa').value || '0'),
+        food: parseFloat(document.getElementById('fCostFood').value || '0'),
+        transport: parseFloat(document.getElementById('fCostTransport').value || '0'),
+        activities: parseFloat(document.getElementById('fCostActivities').value || '0'),
+        misc: parseFloat(document.getElementById('fCostMisc').value || '0')
+      };
+
+      if (id) {
+        const idx = trips.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          const existing = trips[idx];
+          const updatedHistory = [...(existing.fareHistory || [])];
+          if (existing.airfare !== airfare || existing.fareCheckedAt !== fareCheckedAt) {
+            updatedHistory.unshift({
+              id: 'fh_' + Date.now(),
+              price: airfare,
+              checkedAt: fareCheckedAt,
+              source: airlineNote || 'Updated in Trip Plan'
+            });
+          }
+          trips[idx] = {
+            ...existing,
+            name, startDate, endDate, days, nights, status,
+            outboundFlight, returnFlight, airfare, fareCheckedAt, airlineNote,
+            nightlyRate, accommodation, stayNote, otherCosts,
+            fareHistory: updatedHistory
+          };
+        }
+      } else {
+        trips.push({
+          id: 'trip_' + Date.now(),
+          name, startDate, endDate, days, nights, status,
+          outboundFlight, returnFlight, airfare, fareCheckedAt, airlineNote,
+          nightlyRate, accommodation, stayNote, otherCosts,
+          fareHistory: [{
+            id: 'fh_' + Date.now(),
+            price: airfare,
+            checkedAt: fareCheckedAt,
+            source: airlineNote || 'Initial quote'
+          }],
+          checklist: []
+        });
+      }
+
+      localStorage.removeItem(SAMPLE_FLAG_KEY);
+      saveTripsToStorage();
+      resetTripForm();
+      renderAll();
+      switchTab('compare');
+    }
+
+    function editTrip(id) {
+      const t = trips.find(item => item.id === id);
+      if (!t) return;
+      document.getElementById('editTripId').value = t.id;
+      document.getElementById('fName').value = t.name;
+      document.getElementById('fStartDate').value = t.startDate;
+      document.getElementById('fEndDate').value = t.endDate;
+      document.getElementById('fDays').value = t.days;
+      document.getElementById('fNights').value = t.nights;
+      document.getElementById('fStatus').value = t.status || 'Watching Fares';
+      document.getElementById('fOutboundFlight').value = t.outboundFlight || '';
+      document.getElementById('fReturnFlight').value = t.returnFlight || '';
+      document.getElementById('fAirfare').value = t.airfare;
+      document.getElementById('fFareCheckedAt').value = t.fareCheckedAt || getDefaultDateTimeLocal(0);
+      document.getElementById('fAirlineNote').value = t.airlineNote || '';
+      document.getElementById('fNightlyRate').value = t.nightlyRate || '';
+      document.getElementById('fAccommodation').value = t.accommodation;
+      document.getElementById('fStayNote').value = t.stayNote || '';
+      const oc = t.otherCosts || {};
+      document.getElementById('fCostVisa').value = oc.visa || 0;
+      document.getElementById('fCostFood').value = oc.food || 0;
+      document.getElementById('fCostTransport').value = oc.transport || 0;
+      document.getElementById('fCostActivities').value = oc.activities || 0;
+      document.getElementById('fCostMisc').value = oc.misc || 0;
+      updateOtherSubtotal();
+
+      document.getElementById('tripFormTitle').textContent = `Editing: ${t.name}`;
+      document.getElementById('saveTripBtn').textContent = 'Update Trip Plan';
+      document.getElementById('cancelTripEditBtn').classList.remove('hidden');
+      switchTab('trips');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function duplicateTrip(id) {
+      const t = trips.find(item => item.id === id);
+      if (!t) return;
+      const copy = JSON.parse(JSON.stringify(t));
+      copy.id = 'trip_' + Date.now();
+      copy.name = `${t.name} (Alt Option)`;
+      trips.push(copy);
+      saveTripsToStorage();
+      renderAll();
+    }
+
+    function deleteTrip(id) {
+      if (!confirm('Delete this trip plan?')) return;
+      trips = trips.filter(t => t.id !== id);
+      saveTripsToStorage();
+      renderAll();
+    }
+
+    function resetTripForm() {
+      document.getElementById('tripForm').reset();
+      document.getElementById('editTripId').value = '';
+      document.getElementById('fDays').value = 5;
+      document.getElementById('fNights').value = 4;
+      setCheckedNow();
+      updateOtherSubtotal();
+      document.getElementById('tripFormTitle').textContent = 'Add / Edit Future Trip';
+      document.getElementById('saveTripBtn').textContent = 'Save Trip Plan';
+      document.getElementById('cancelTripEditBtn').classList.add('hidden');
+    }
+
+    function getSortedTrips() {
+      const sortMode = document.getElementById('sortSelect').value;
+      const enriched = trips.map(t => ({ ...t, metrics: calcTripMetrics(t) }));
+      enriched.sort((a, b) => {
+        if (sortMode === 'totalAsc') return a.metrics.grandTotal - b.metrics.grandTotal;
+        if (sortMode === 'totalDesc') return b.metrics.grandTotal - a.metrics.grandTotal;
+        if (sortMode === 'perDayAsc') return a.metrics.perDay - b.metrics.perDay;
+        if (sortMode === 'airfareAsc') return a.metrics.airfare - b.metrics.airfare;
+        if (sortMode === 'dateAsc') return (a.startDate || '9999').localeCompare(b.startDate || '9999');
+        return 0;
+      });
+      return enriched;
+    }
+
+    function renderAll() {
+      const isSample = localStorage.getItem(SAMPLE_FLAG_KEY) === 'true' && trips.length > 0;
+      document.getElementById('sampleBanner').classList.toggle('hidden', !isSample);
+
+      // Sync dropdowns
+      const baseSel = document.getElementById('baseTripSelect');
+      const prevBase = baseSel.value;
+      baseSel.innerHTML = `<option value="NONE">None (Absolute ₱)</option>` +
+        trips.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+      if (trips.some(t => t.id === prevBase)) baseSel.value = prevBase;
+
+      const logSel = document.getElementById('logTripSelect');
+      const prevLog = logSel.value;
+      logSel.innerHTML = trips.length
+        ? trips.map(t => `<option value="${t.id}">${t.name}</option>`).join('')
+        : `<option value="">No trips yet</option>`;
+      if (trips.some(t => t.id === prevLog)) logSel.value = prevLog;
+
+      const sorted = getSortedTrips();
+      const baseTrip = sorted.find(t => t.id === baseSel.value);
+
+      // KPIs
+      if (sorted.length > 0) {
+        const byTotal = [...sorted].sort((a, b) => a.metrics.grandTotal - b.metrics.grandTotal);
+        const byPerDay = [...sorted].sort((a, b) => a.metrics.perDay - b.metrics.perDay);
+        const byAir = [...sorted].sort((a, b) => a.metrics.airfare - b.metrics.airfare);
+        const avg = sorted.reduce((acc, t) => acc + t.metrics.grandTotal, 0) / sorted.length;
+
+        document.getElementById('kpiCheapestName').textContent = byTotal[0].name;
+        document.getElementById('kpiCheapestVal').textContent = formatPHP(byTotal[0].metrics.grandTotal);
+
+        document.getElementById('kpiPerDayName').textContent = byPerDay[0].name;
+        document.getElementById('kpiPerDayVal').textContent = `${formatPHP(byPerDay[0].metrics.perDay)} / day`;
+
+        document.getElementById('kpiAirfareName').textContent = byAir[0].name;
+        document.getElementById('kpiAirfareVal').textContent = formatPHP(byAir[0].metrics.airfare);
+
+        document.getElementById('kpiAvgTotal').textContent = formatPHP(avg);
+        document.getElementById('kpiTripCount').textContent = `${sorted.length} trip${sorted.length > 1 ? 's' : ''} compared`;
+      } else {
+        ['kpiCheapestName', 'kpiPerDayName', 'kpiAirfareName'].forEach(id => document.getElementById(id).textContent = '--');
+        ['kpiCheapestVal', 'kpiPerDayVal', 'kpiAirfareVal', 'kpiAvgTotal'].forEach(id => document.getElementById(id).textContent = '₱0');
+        document.getElementById('kpiTripCount').textContent = '0 trips compared';
+      }
+
+      // Compare Cards Grid
+      const cardsGrid = document.getElementById('compareCardsGrid');
+      if (sorted.length === 0) {
+        cardsGrid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-xs text-slate-400 border border-slate-200">No trips added yet. Tap <strong>+ New Trip</strong> at the top to start comparing.</div>`;
+      } else {
+        cardsGrid.innerHTML = sorted.map((t, idx) => {
+          const m = t.metrics;
+          const fresh = getFreshnessBadge(t.fareCheckedAt);
+          let deltaBadge = '';
+          if (baseTrip && baseTrip.id !== t.id) {
+            const diff = m.grandTotal - baseTrip.metrics.grandTotal;
+            const sign = diff >= 0 ? '+' : '';
+            const cls = diff <= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
+            deltaBadge = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${cls}">${sign}${formatPHP(diff)} vs ${baseTrip.name.split(',')[0]}</span>`;
+          } else if (baseTrip && baseTrip.id === t.id) {
+            deltaBadge = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-900 text-white">Base Trip</span>`;
+          }
+
+          return `
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-3">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-slate-900 text-amber-300">#${idx + 1}</span>
+                      <h3 class="text-base font-bold text-slate-900">${t.name}</h3>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">📅 ${formatDateShort(t.startDate)} – ${formatDateShort(t.endDate)} • <strong>${t.days}D/${t.nights}N</strong></p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <p class="text-lg font-extrabold text-teal-900">${formatPHP(m.grandTotal)}</p>
+                    <p class="text-[11px] text-slate-500">${formatPHP(m.perDay)}/day</p>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${t.status || 'Planned'}</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${fresh.cls}">✈ ${fresh.label}</span>
+                  ${deltaBadge}
+                </div>
+
+                <!-- Flight Schedule Box -->
+                <div class="mt-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs space-y-1">
+                  <p class="text-slate-700 truncate"><span class="font-bold text-teal-800">Out:</span> ${t.outboundFlight || 'Not set'}</p>
+                  <p class="text-slate-700 truncate"><span class="font-bold text-amber-700">Ret:</span> ${t.returnFlight || 'Not set'}</p>
+                  <p class="text-[11px] text-slate-400">Airfare checked: ${formatDateTime(t.fareCheckedAt)}</p>
+                </div>
+
+                <!-- 3-Part Cost Split -->
+                <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+                  <div class="p-2 rounded-xl bg-teal-50/70 border border-teal-100">
+                    <p class="text-[10px] font-semibold text-teal-800">Airfare</p>
+                    <p class="text-xs font-extrabold text-slate-900 mt-0.5">${formatPHP(m.airfare)}</p>
+                  </div>
+                  <div class="p-2 rounded-xl bg-amber-50/70 border border-amber-100">
+                    <p class="text-[10px] font-semibold text-amber-800">Stay (${t.nights}N)</p>
+                    <p class="text-xs font-extrabold text-slate-900 mt-0.5">${formatPHP(m.accommodation)}</p>
+                  </div>
+                  <div class="p-2 rounded-xl bg-slate-100 border border-slate-200/70">
+                    <p class="text-[10px] font-semibold text-slate-600">Other Needed</p>
+                    <p class="text-xs font-extrabold text-slate-900 mt-0.5">${formatPHP(m.otherTotal)}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                <button onclick="openFareLogForTrip('${t.id}')" class="font-semibold text-teal-800 hover:underline">Log Fare / Checklist</button>
+                <div class="flex items-center gap-3">
+                  <button onclick="duplicateTrip('${t.id}')" class="text-slate-500 hover:text-slate-800 font-medium">Copy</button>
+                  <button onclick="editTrip('${t.id}')" class="text-amber-700 hover:text-amber-900 font-bold">Edit</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Full Matrix Table
+      const tbody = document.getElementById('compareTableBody');
+      tbody.innerHTML = sorted.map(t => {
+        const m = t.metrics;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-3 font-bold text-slate-900">
+              ${t.name}
+              <div class="text-[11px] font-normal text-slate-500">${t.status || ''}</div>
+            </td>
+            <td class="py-3 px-3 text-slate-700">
+              ${formatDateShort(t.startDate)} – ${formatDateShort(t.endDate)}
+              <div class="text-[11px] font-bold text-teal-800">${t.days} Days / ${t.nights} Nights</div>
+            </td>
+            <td class="py-3 px-3 text-slate-600 text-xs">
+              <div>Out: ${t.outboundFlight || '--'}</div>
+              <div>Ret: ${t.returnFlight || '--'}</div>
+            </td>
+            <td class="py-3 px-3 text-right">
+              <div class="font-bold text-slate-900">${formatPHP(m.airfare)}</div>
+              <div class="text-[10px] text-slate-400">${formatDateTime(t.fareCheckedAt)}</div>
+            </td>
+            <td class="py-3 px-3 text-right font-semibold text-slate-800">${formatPHP(m.accommodation)}</td>
+            <td class="py-3 px-3 text-right font-semibold text-slate-800">${formatPHP(m.otherTotal)}</td>
+            <td class="py-3 px-3 text-right">
+              <div class="font-extrabold text-teal-900">${formatPHP(m.grandTotal)}</div>
+              <div class="text-[11px] text-slate-500">${formatPHP(m.perDay)}/day</div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Saved Trips List in Tab 2
+      const savedList = document.getElementById('savedTripsList');
+      savedList.innerHTML = trips.length === 0
+        ? `<p class="py-6 text-center text-xs text-slate-400">No trips saved yet.</p>`
+        : trips.map(t => {
+            const m = calcTripMetrics(t);
+            return `
+              <div class="py-3 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-900 truncate">${t.name}</p>
+                  <p class="text-xs text-slate-500">${formatDateShort(t.startDate)} (${t.days}D/${t.nights}N) • Total: <strong class="text-teal-800">${formatPHP(m.grandTotal)}</strong></p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 text-xs">
+                  <button onclick="editTrip('${t.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-bold border border-amber-200">Edit</button>
+                  <button onclick="deleteTrip('${t.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold border border-rose-200">Delete</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      renderCharts(sorted);
+      renderFareAndChecklist();
+    }
+
+    function renderCharts(sorted) {
+      const ctxTotal = document.getElementById('totalBarChart').getContext('2d');
+      const ctxStack = document.getElementById('stackedBarChart').getContext('2d');
+      if (totalBarChartInstance) totalBarChartInstance.destroy();
+      if (stackedBarChartInstance) stackedBarChartInstance.destroy();
+
+      const labels = sorted.map(t => t.name.split(',')[0]);
+      const totals = sorted.map(t => t.metrics.grandTotal);
+
+      totalBarChartInstance = new Chart(ctxTotal, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Total Estimated Cost (₱)',
+            data: totals,
+            backgroundColor: ['#0f766e', '#d97706', '#1e293b', '#0d9488', '#f59e0b'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { font: { size: 10 }, callback: v => '₱' + (v >= 1000 ? (v / 1000) + 'k' : v) }
+            },
+            x: { ticks: { font: { size: 11 } } }
+          }
+        }
+      });
+
+      stackedBarChartInstance = new Chart(ctxStack, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Airfare', data: sorted.map(t => t.metrics.airfare), backgroundColor: '#0d9488', borderRadius: 4 },
+            { label: 'Accommodation', data: sorted.map(t => t.metrics.accommodation), backgroundColor: '#f59e0b', borderRadius: 4 },
+            { label: 'Other Needed', data: sorted.map(t => t.metrics.otherTotal), backgroundColor: '#475569', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            x: { stacked: true, ticks: { font: { size: 11 } } },
+            y: {
+              stacked: true,
+              beginAtZero: true,
+              ticks: { font: { size: 10 }, callback: v => '₱' + (v >= 1000 ? (v / 1000) + 'k' : v) }
+            }
+          }
+        }
+      });
+    }
+
+    function openFareLogForTrip(tripId) {
+      document.getElementById('logTripSelect').value = tripId;
+      switchTab('logs');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderFareAndChecklist() {
+      const tripId = document.getElementById('logTripSelect').value;
+      const trip = trips.find(t => t.id === tripId);
+      const historyEl = document.getElementById('fareHistoryList');
+      const chkEl = document.getElementById('checklistContainer');
+
+      if (!trip) {
+        historyEl.innerHTML = `<p class="py-6 text-center text-xs text-slate-400">Create a trip first to log airfare checks.</p>`;
+        chkEl.innerHTML = '';
+        return;
+      }
+
+      const history = trip.fareHistory || [];
+      historyEl.innerHTML = history.length === 0
+        ? `<p class="py-6 text-center text-xs text-slate-400">No airfare checks logged yet.</p>`
+        : history.map((h, i) => {
+            const prev = history[i + 1];
+            let diffTag = '';
+            if (prev) {
+              const delta = h.price - prev.price;
+              if (delta < 0) diffTag = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">▼ ${formatPHP(Math.abs(delta))} drop</span>`;
+              else if (delta > 0) diffTag = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">▲ +${formatPHP(delta)}</span>`;
+            }
+            return `
+              <div class="py-3 flex items-center justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-extrabold text-slate-900">${formatPHP(h.price)}</span>
+                    ${diffTag}
+                  </div>
+                  <p class="text-xs text-slate-500 mt-0.5">Checked: <strong>${formatDateTime(h.checkedAt)}</strong> • ${h.source || 'Manual check'}</p>
+                </div>
+                <button onclick="applyLoggedFare('${trip.id}', ${h.price}, '${h.checkedAt}')" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 shrink-0">
+                  Use Fare
+                </button>
+              </div>
+            `;
+          }).join('');
+
+      const list = trip.checklist || [];
+      chkEl.innerHTML = list.length === 0
+        ? `<p class="py-6 text-center text-xs text-slate-400">No checklist items yet for ${trip.name}.</p>`
+        : list.map(item => `
+            <div class="py-2.5 flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2.5 cursor-pointer min-w-0">
+                <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleChecklistItem('${trip.id}', '${item.id}')" class="w-4 h-4 accent-teal-700 rounded" />
+                <span class="text-xs sm:text-sm ${item.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium'} truncate">${item.text}</span>
+              </label>
+              <div class="flex items-center gap-2 shrink-0">
+                ${item.cost > 0 ? `<span class="text-xs font-bold text-slate-700">${formatPHP(item.cost)}</span>` : ''}
+                <button onclick="deleteChecklistItem('${trip.id}', '${item.id}')" class="text-slate-400 hover:text-rose-600 text-xs px-1">✕</button>
+              </div>
+            </div>
+          `).join('');
+    }
+
+    function addFareCheck(e) {
+      e.preventDefault();
+      const tripId = document.getElementById('logTripSelect').value;
+      const trip = trips.find(t => t.id === tripId);
+      if (!trip) return;
+
+      const price = parseFloat(document.getElementById('logFarePrice').value);
+      const checkedAt = document.getElementById('logFareDate').value;
+      const source = document.getElementById('logFareSource').value.trim();
+
+      trip.fareHistory = trip.fareHistory || [];
+      trip.fareHistory.unshift({ id: 'fh_' + Date.now(), price, checkedAt, source });
+      trip.airfare = price;
+      trip.fareCheckedAt = checkedAt;
+
+      saveTripsToStorage();
+      document.getElementById('logFarePrice').value = '';
+      document.getElementById('logFareSource').value = '';
+      document.getElementById('logFareDate').value = getDefaultDateTimeLocal(0);
+      renderAll();
+    }
+
+    function applyLoggedFare(tripId, price, checkedAt) {
+      const trip = trips.find(t => t.id === tripId);
+      if (!trip) return;
+      trip.airfare = price;
+      trip.fareCheckedAt = checkedAt;
+      saveTripsToStorage();
+      renderAll();
+      alert(`Updated ${trip.name} active airfare to ${formatPHP(price)}!`);
+    }
+
+    function addChecklistItem(e) {
+      e.preventDefault();
+      const tripId = document.getElementById('logTripSelect').value;
+      const trip = trips.find(t => t.id === tripId);
+      if (!trip) return;
+      const text = document.getElementById('chkItemName').value.trim();
+      const cost = parseFloat(document.getElementById('chkItemCost').value || '0');
+      trip.checklist = trip.checklist || [];
+      trip.checklist.push({ id: 'chk_' + Date.now(), text, cost, done: false });
+      saveTripsToStorage();
+      document.getElementById('chkItemName').value = '';
+      document.getElementById('chkItemCost').value = '';
+      renderFareAndChecklist();
+    }
+
+    function toggleChecklistItem(tripId, itemId) {
+      const trip = trips.find(t => t.id === tripId);
+      if (!trip) return;
+      const item = (trip.checklist || []).find(c => c.id === itemId);
+      if (item) item.done = !item.done;
+      saveTripsToStorage();
+      renderFareAndChecklist();
+    }
+
+    function deleteChecklistItem(tripId, itemId) {
+      const trip = trips.find(t => t.id === tripId);
+      if (!trip) return;
+      trip.checklist = (trip.checklist || []).filter(c => c.id !== itemId);
+      saveTripsToStorage();
+      renderFareAndChecklist();
+    }
+
+    function exportBackup() {
+      const payload = { app: 'TripCompare Planner', exportedAt: new Date().toISOString(), trips };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tripcompare-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.trips)) {
+            trips = parsed.trips;
+            localStorage.removeItem(SAMPLE_FLAG_KEY);
+            saveTripsToStorage();
+            renderAll();
+            alert('Trips restored successfully!');
+          } else {
+            alert('Invalid JSON backup file.');
+          }
+        } catch {
+          alert('Could not read backup file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function wipeAllTrips() {
+      if (!confirm('Delete all saved trips permanently?')) return;
+      trips = [];
+      localStorage.removeItem(SAMPLE_FLAG_KEY);
+      saveTripsToStorage();
+      renderAll();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
